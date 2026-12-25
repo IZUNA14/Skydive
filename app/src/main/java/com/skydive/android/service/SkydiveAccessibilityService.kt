@@ -85,7 +85,6 @@ class SkydiveAccessibilityService : AccessibilityService() {
                             val hardwareBuffer: HardwareBuffer = result.hardwareBuffer
                             val wrapped = Bitmap.wrapHardwareBuffer(hardwareBuffer, result.colorSpace)
                             if (wrapped == null) {
-                                result.close()
                                 if (continuation.isActive) continuation.resume(null)
                                 return
                             }
@@ -95,7 +94,6 @@ class SkydiveAccessibilityService : AccessibilityService() {
                             val bitmap = Bitmap.createScaledBitmap(wrapped, width, height, true)
                                 .copy(Bitmap.Config.ARGB_8888, true)
                             wrapped.recycle()
-                            result.close()
                             if (withGrid) drawGrid(bitmap)
                             val bytes = ByteArrayOutputStream().use { stream ->
                                 bitmap.compress(Bitmap.CompressFormat.JPEG, 65, stream)
