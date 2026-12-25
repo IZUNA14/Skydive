@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Skydive AI</string>
+    <string name="accessibility_service_name">Skydive screen control</string>
+    <string name="accessibility_service_description">Reads visible screen controls and performs actions only when you start an automation task.</string>
+</resources>
