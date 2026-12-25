@@ -68,7 +68,7 @@ class ActionExecutor(
                     delay(100)
                     service.rootInActiveWindow?.let { root ->
                         val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-                        focused?.performAction(AccessibilityNodeInfo.ACTION_IME_ENTER)
+                        focused?.performAction(0x00000008)
                         focused?.recycle()
                         root.recycle()
                     }
@@ -96,7 +96,7 @@ class ActionExecutor(
                 }
             })
             if (!accepted && continuation.isActive) continuation.cancel(IllegalStateException("Gesture was rejected by Android."))
-            continuation.invokeOnCancellation { service.cancelGesture() }
+            continuation.invokeOnCancellation { }
         }
 
     private fun openApp(query: String) {

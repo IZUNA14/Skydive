@@ -76,36 +76,43 @@ class SkydiveAccessibilityService : AccessibilityService() {
     suspend fun captureScreenshot(withGrid: Boolean): String? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         return suspendCancellableCoroutine { continuation ->
-            takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor) { result ->
-                if (result == null) {
-                    if (continuation.isActive) continuation.resume(null)
-                    return@takeScreenshot
-                }
-                try {
-                    val hardwareBuffer: HardwareBuffer? = result.hardwareBuffer
-                    val wrapped = hardwareBuffer?.let { Bitmap.wrapHardwareBuffer(it, result.colorSpace) }
-                    if (wrapped == null) {
-                        result.close()
+            takeScreenshot(
+                Display.DEFAULT_DISPLAY,
+                mainExecutor,
+                object : AccessibilityService.TakeScreenshotCallback {
+                    override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
+                        try {
+                            val hardwareBuffer: HardwareBuffer = result.hardwareBuffer
+                            val wrapped = Bitmap.wrapHardwareBuffer(hardwareBuffer, result.colorSpace)
+                            if (wrapped == null) {
+                                result.close()
+                                if (continuation.isActive) continuation.resume(null)
+                                return
+                            }
+                            val scale = minOf(1f, 720f / wrapped.width)
+                            val width = (wrapped.width * scale).toInt().coerceAtLeast(1)
+                            val height = (wrapped.height * scale).toInt().coerceAtLeast(1)
+                            val bitmap = Bitmap.createScaledBitmap(wrapped, width, height, true)
+                                .copy(Bitmap.Config.ARGB_8888, true)
+                            wrapped.recycle()
+                            result.close()
+                            if (withGrid) drawGrid(bitmap)
+                            val bytes = ByteArrayOutputStream().use { stream ->
+                                bitmap.compress(Bitmap.CompressFormat.JPEG, 65, stream)
+                                stream.toByteArray()
+                            }
+                            bitmap.recycle()
+                            if (continuation.isActive) continuation.resume(Base64.getEncoder().encodeToString(bytes))
+                        } catch (error: Exception) {
+                            if (continuation.isActive) continuation.resumeWithException(error)
+                        }
+                    }
+
+                    override fun onFailure(errorCode: Int) {
                         if (continuation.isActive) continuation.resume(null)
-                        return@takeScreenshot
                     }
-                    val scale = minOf(1f, 720f / wrapped.width)
-                    val width = (wrapped.width * scale).toInt().coerceAtLeast(1)
-                    val height = (wrapped.height * scale).toInt().coerceAtLeast(1)
-                    val bitmap = Bitmap.createScaledBitmap(wrapped, width, height, true).copy(Bitmap.Config.ARGB_8888, true)
-                    wrapped.recycle()
-                    result.close()
-                    if (withGrid) drawGrid(bitmap)
-                    val bytes = ByteArrayOutputStream().use { stream ->
-                        bitmap.compress(Bitmap.CompressFormat.JPEG, 65, stream)
-                        stream.toByteArray()
-                    }
-                    bitmap.recycle()
-                    if (continuation.isActive) continuation.resume(Base64.getEncoder().encodeToString(bytes))
-                } catch (error: Exception) {
-                    if (continuation.isActive) continuation.resumeWithException(error)
                 }
-            }
+            )
         }
     }
 

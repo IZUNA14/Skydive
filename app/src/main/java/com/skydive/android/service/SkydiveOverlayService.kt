@@ -131,7 +131,7 @@ class SkydiveOverlayService : Service() {
         input = EditText(this).apply {
             hint = "Task"
             textSize = 14f
-            singleLine = true
+            setSingleLine(true)
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFF91A1B2.toInt())
             setPadding(8, 3, 8, 3)
@@ -228,7 +228,6 @@ class SkydiveOverlayService : Service() {
     private fun stopTask() {
         taskJob?.cancel()
         taskJob = null
-        SkydiveAccessibilityService.instance?.cancelGesture()
         AgentState.updateStatus("Stopped")
     }
 
